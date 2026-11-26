@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order from Our Bakery</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1b2e;--rasp:#b3224f;--blush:#f7dde4;--pist:#d3e3b5;--paper:#fffdfb;--line:#e8d9dd}
+*{box-sizing:border-box}body{margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+header{background:var(--rasp);color:#fff;padding:40px 20px 56px;border-radius:0 0 50% 50%/0 0 28px 28px}
+header h1{margin:0;font-size:clamp(2rem,7vw,3.4rem);font-weight:800;letter-spacing:-.02em;max-width:720px;margin:auto}
+header p{max-width:720px;margin:8px auto 0;opacity:.9}
+main{max-width:720px;margin:-24px auto 80px;padding:0 16px}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:1.25rem}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 16px;font:inherit;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.item:first-child{border-top:0}.item b{display:block}.item small{color:#6b5a6e}
+.buy{display:flex;gap:8px;align-items:center}
+button.add,button.go{background:var(--rasp);color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.go{width:100%;padding:14px;font-size:1.05rem}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pist);outline-offset:1px}
+label{display:block;font-size:.9rem;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cdb8bf;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.buy select{width:auto}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+.line{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fffafb}
+.line.cake{background:var(--blush);border-color:#efc3cf}
+.lh{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.lh button{background:none;border:0;color:var(--rasp);cursor:pointer;font:inherit}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.total{display:flex;justify-content:space-between;font-size:1.2rem;font-weight:800;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:auto}
+.empty{color:#6b5a6e}.err{color:var(--rasp);font-weight:600;margin:8px 0}
+#done{display:none;text-align:center}#done .id{font-size:1.8rem;font-weight:800;background:var(--pist);display:inline-block;padding:6px 18px;border-radius:12px;margin:8px 0}
+.wa{display:inline-block;margin-top:12px;background:#1f8f4e;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600}
+</style></head><body>
+<header><h1 id="bn"></h1><p style="font-size:1.15rem;font-weight:600">Made with love, from the mountains above</p><p>Pick what you'd like, tell us how you want it, and we'll confirm on WhatsApp.</p></header>
+<main id="app">
+<section><h2>Menu</h2><div class="tabs" id="tabs"></div><div id="menu"></div></section>
+<section><h2>Your order</h2><div id="cart"></div></section>
+<section><h2>Your details</h2>
+<div class="row"><div><label for="name">Name</label><input id="name" autocomplete="name"></div>
+<div><label for="phone">Phone / WhatsApp</label><input id="phone" type="tel" autocomplete="tel"></div></div>
+<label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email">
+<label for="mode">Pickup or delivery</label><select id="mode"><option>Pickup</option><option>Delivery</option></select>
+<div id="addrBox" style="display:none"><label for="addr">Delivery address</label><textarea id="addr" rows="3" autocomplete="street-address"></textarea>
+<label for="pin">PIN code</label><input id="pin" inputmode="numeric" maxlength="6"></div>
+<div class="row"><div><label for="date">Date needed</label><input id="date" type="date"></div>
+<div><label for="time">Time</label><input id="time" type="time"></div></div>
+<label for="notes">Anything else we should know?</label><textarea id="notes" rows="2" placeholder="Allergies, occasion, landmark for delivery..."></textarea>
+</section>
+<section><div class="total"><span>Total</span><span id="tot">0</span></div>
+<p class="empty" id="adv"></p><div class="err" id="err" role="alert"></div>
+<button class="go" id="send">Place order</button></section>
+<section id="done"><h2>Order received</h2><div class="id" id="oid"></div><p>We'll confirm price, delivery charge and payment on WhatsApp shortly.</p><a class="wa" id="wa" target="_blank" rel="noopener">Message us on WhatsApp</a></section>
+</main>
+<script>
+/* ===== EDIT THIS BLOCK ===== */
+const CONFIG={
+  bakeryName:"Khanom Shimla",
+  currency:"₹",
+  whatsapp:"918968145107",          // country code + number, no + or spaces
+  endpoint:"https://script.google.com/macros/s/AKfycbxHTHTQuXoTVNyIbR7p3GiKesgvyBgOQJ9kv656lUK_TPgPTRa6g_DpvNfdEleMDQzd/exec",                      // paste your Google Apps Script web app URL here
+  minAdvanceDays:2,                 // earliest order date = today + this
+  deliveryNote:"Delivery charges depend on distance and are confirmed on WhatsApp."
+};
+const S=(cat,name,desc,labels,prices,cake)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+cat.slice(0,3).toLowerCase(),cat,name,desc,cake:!!cake,sizes:labels.map((l,i)=>({l,p:prices[i]}))});
+const P=(cat,name,desc,price)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+cat.slice(0,3).toLowerCase(),cat,name,desc,price});
+const C2=["650 g","1 kg"],CH=["250 g","500 g","1 kg"];
+const MENU=[
+/* Cakes (celebration cakes get message/design fields) */
+S("Cakes","Old School Pineapple","",C2,[710,910],1),
+S("Cakes","Black Forest","",C2,[790,990],1),
+S("Cakes","Fresh Fruit","",C2,[870,1070],1),
+S("Cakes","Coconut Pineapple","",C2,[790,990],1),
+S("Cakes","Rose, Buttercream & Pistachio","",C2,[950,1220],1),
+S("Cakes","Vanilla Butterscotch","",C2,[710,910],1),
+S("Cakes","Seasonal Strawberry","Seasonal",C2,[920,1170],1),
+S("Cakes","Blueberry Chocolate & Whipped White","Best seller",C2,[920,1220],1),
+S("Cakes","Lemon Blueberry Vanilla","",C2,[920,1220],1),
+S("Cakes","Carrot Cheese Orange with Cream","",C2,[920,1170],1),
+S("Chocolate Cakes","Classic Vanilla Chocolate","",C2,[870,1100],1),
+S("Chocolate Cakes","Belgian Chocolate","Speciality",C2,[950,1270],1),
+S("Chocolate Cakes","Hazelnut Chocolate","Speciality",C2,[950,1270],1),
+S("Chocolate Cakes","Caramel Chocolate","",C2,[950,1270],1),
+S("Chocolate Cakes","Biscoff Chocolate","",C2,[970,1350],1),
+S("Chocolate Cakes","Strawberry Chocolate","Seasonal",C2,[950,1270],1),
+S("Chocolate Cakes","Vanilla Chocolate Caramel","Best seller",C2,[970,1320],1),
+S("Cheesecakes","New York Cheesecake","",CH,[450,830,1480]),
+S("Cheesecakes","Chocolate Cheesecake","",CH,[490,910,1620]),
+S("Cheesecakes","Biscoff Cheesecake","",CH,[550,970,1680]),
+S("Cheesecakes","Lemon Cheesecake","",CH,[530,870,1530]),
+S("Cheesecakes","Blueberry Cheesecake","",CH,[550,970,1580]),
+S("Cheesecakes","Strawberry Cheesecake","Seasonal",CH,[550,970,1580]),
+P("Small Serves","Classic Italian Tiramisu","300 ml tub",520),
+P("Small Serves","Chocolate Tiramisu","300 ml tub",590),
+P("Small Serves","Date and Toffee Pudding","300 ml tub",440),
+P("Small Serves","Banoffee Tub","300 ml tub",440),
+S("Brownies","Hazelnut Brownie","",["6 pcs","9 pcs"],[550,920]),
+S("Brownies","Walnut Brownie","",["6 pcs","9 pcs"],[500,880]),
+S("Brownies","Vegan Walnut Brownie","Vegan",["6 pcs","9 pcs"],[500,800]),
+S("Brownies","Biscoff Brownie","",["6 pcs","9 pcs"],[580,950]),
+S("Brownies","Nutella Brownie","",["6 pcs","9 pcs"],[550,920]),
+S("Cookies","Chocolate Chip Cookies","",["250 g","500 g"],[480,720]),
+S("Cookies","Caramel Shortbread Chocolate","",["250 g","500 g"],[480,720]),
+S("Cookies","Jim Jam Cookies","",["250 g","500 g"],[480,670]),
+S("Cookies","Cranberry Orange Biscotti","",["250 g","500 g"],[480,670]),
+S("Cookies","Jaggery Oatmeal","",["250 g","500 g"],[420,670]),
+S("Cookies","Nutty Butter Cookies","",["250 g","500 g"],[450,670]),
+S("Cookies","Oats & Raisin","",["250 g","500 g"],[480,720]),
+S("Cookies","Peanut Butter Chocolate Chip","",["250 g","500 g"],[550,800]),
+S("Cookies","Almond Ginger Cookies","",["250 g","500 g"],[550,800]),
+P("Tea Cakes","Vanilla Butter Pound","700 g",600),
+P("Tea Cakes","Lemon Pound","700 g",600),
+P("Tea Cakes","Chocolate Hazelnut","700 g",700),
+P("Tea Cakes","Banana Coffee Walnut","700 g",700),
+P("Tea Cakes","Date & Walnut","700 g",700),
+P("Tea Cakes","Marble","700 g",700),
+P("Tea Cakes","Blueberry Lemon Crumble","700 g",700),
+P("Tea Cakes","Apple Crumble","700 g",700),
+P("Tea Cakes","Caramelised Almond","700 g",750),
+P("Tea Cakes","Orange Almond","700 g",750),
+P("Tea Cakes","Almond Honey","700 g",750),
+S("Bakery","Cream Cheese Garlic Buns","All bakery items are eggless",["Box of 4","Box of 6"],[420,540]),
+S("Bakery","Blueberry Cream Cheese Buns","Eggless",["Box of 4","Box of 6"],[420,540]),
+S("Bakery","Chocolate Berliners","Eggless, best seller",["Box of 4","Box of 6"],[420,540]),
+S("Bakery","Vanilla Berliners","Eggless",["Box of 4","Box of 6"],[340,460]),
+P("Bakery","Chutney Babka Loaf","Eggless, best seller",340),
+S("Bakery","Cinnamon Rolls","Eggless. Box of 6",["Cream cheese","Chocolate"],[660,660]),
+P("Bakery","Garlic Loaf (8 inch)","Eggless",410),
+P("Bakery","Rosemary Focaccia","Eggless, best seller",410),
+P("Bakery","Hokkaido Milk Bread Loaf","Eggless",210),
+P("Bakery","Multigrain Bread Loaf","Eggless",270),
+P("Bakery","Gluten-Free Bread Loaf","Eggless",300),
+S("Tarts & Pies","Apple Pie","",['4"','6"','8"'],[200,450,720]),
+S("Tarts & Pies","Banoffee Pie","",['4"','6"','8"'],[180,480,720]),
+S("Tarts & Pies","Belgian Chocolate Tart","",['4"','6"','8"'],[220,450,670]),
+S("Tarts & Pies","Lemon Tart","",['4"','6"','8"'],[200,450,670]),
+S("Tarts & Pies","Fruit Custard Tart","",['4"','6"','8"'],[220,450,670]),
+/* Savouries */
+S("Quiche","Caramelised Onion & Mushroom Quiche","",['6"','8"'],[500,700]),
+S("Quiche","Roasted Bellpepper, Zucchini & Cheese Quiche","",['6"','8"'],[550,750]),
+S("Quiche","Spinach, Corn & Mushroom Quiche","",['6"','8"'],[550,750]),
+P("Sliders","Corn and Cheese Melt Sliders","10 pcs",500),
+P("Sliders","Falafel Sliders","10 pcs",600),
+P("Sliders","Sweet Potato and Bean Sliders","10 pcs",600),
+P("Sliders","Roasted Chicken and Coleslaw Sliders","10 pcs",700),
+P("Chips & Dips","Lavash Chips","500 g",400),
+P("Chips & Dips","Pita Chips","500 g",400),
+P("Chips & Dips","Ragi Chips","500 g",450),
+P("Chips & Dips","Tortilla Chips","500 g",450),
+P("Chips & Dips","Labneh Yoghurt Dip","350 g",350),
+P("Chips & Dips","Cheese & Jalapeno Dip","350 g",350),
+S("Chips & Dips","Hummus","350 g",["Classic","Beetroot"],[400,450]),
+P("Chips & Dips","Muhammara","350 g",450),
+P("Chips & Dips","Pico de Gallo","350 g",400),
+P("Chips & Dips","Thetcha & Cheese Dip","350 g",350),
+P("Chips & Dips","Creamy Spinach & Corn Dip","350 g",400),
+P("Chips & Dips","Chimichurri","350 g",450),
+P("Chips & Dips","Guacamole","350 g",550),
+P("Pockets","Creamy Mushroom Pockets","10 pcs",300),
+P("Pockets","Tomato and Basil Pockets","10 pcs",300),
+P("Pockets","Caramelised Onion & Ricotta Pockets","10 pcs",450),
+P("Pockets","Thetcha & Roasted Potatoes Pockets","10 pcs",550),
+P("Pockets","Fig & Honey with Ricotta Pockets","10 pcs",550),
+P("Pockets","Olive Tapenade Pockets","10 pcs",600),
+P("Pockets","Peri Peri Chicken Pockets","10 pcs",600),
+P("Pockets","Goan Poee Pockets (falafel, hummus, pickled veggies)","10 pcs. Poee is a small Goan whole wheat bread",1100),
+P("Pockets","Turkish Pide","",1150),
+P("Crostini","Cream Cheese, Dill & Cucumber","15 pcs",600),
+P("Crostini","Pesto, Tomato & Olive","15 pcs",750),
+P("Crostini","Caramelised Onion, Spinach & Corn","15 pcs",650),
+P("Crostini","Ricotta & Jalapeno","15 pcs",680),
+P("Wraps","Kasundi Paneer Mini Wraps","10 pcs",350),
+P("Wraps","Roasted Zucchini & Bellpepper Mini Wraps with Sriracha","10 pcs",400),
+P("Wraps","BBQ Chicken Wraps","10 pcs",550),
+P("Mains","Khao Suey with Accompaniments","1.5 kg",1800),
+S("Mains","Enchiladas","15 pcs",["Veg","Chicken"],[1200,1400]),
+S("Mains","Quesadilla","15 pcs",["Veg","Chicken"],[1100,1250]),
+S("Mains","Mushroom Stroganoff with Buttered Rice","1.5 kg",["Mushroom","Chicken"],[1600,1800])
+];
+/* ===== END EDIT ===== */
+const $=id=>document.getElementById(id);let cart=[],cat=MENU[0].cat,uid=0;
+const money=n=>CONFIG.currency+n.toLocaleString("en-IN");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("bn").textContent=CONFIG.bakeryName;document.title="Order from "+CONFIG.bakeryName;
+const minD=new Date(Date.now()+CONFIG.minAdvanceDays*864e5).toISOString().slice(0,10);$("date").min=minD;
+$("adv").textContent=`Cakes need at least ${CONFIG.minAdvanceDays} days' notice. ${CONFIG.deliveryNote}`;
+function tabs(){const cs=[...new Set(MENU.map(m=>m.cat))];$("tabs").innerHTML=cs.map(c=>`<button class="${c==cat?'on':''}" data-c="${c}">${c}</button>`).join("");
+ $("tabs").onclick=e=>{if(e.target.dataset.c){cat=e.target.dataset.c;tabs();menu()}}}
+function menu(){$("menu").innerHTML=MENU.filter(m=>m.cat==cat).map(m=>`<div class="item"><div><b>${esc(m.name)}</b><small>${esc(m.desc)}</small></div>
+ <div class="buy">${m.sizes?`<select aria-label="Size" id="s_${m.id}">${m.sizes.map((s,i)=>`<option value="${i}">${s.l} – ${money(s.p)}</option>`).join("")}</select>`:`<b>${money(m.price)}</b>`}
+ <button class="add" data-id="${m.id}">Add</button></div></div>`).join("");
+ $("menu").onclick=e=>{const id=e.target.dataset.id;if(id)add(id)}}
+function add(id){const m=MENU.find(x=>x.id==id);
+ if(m.cake){const s=m.sizes[$("s_"+id).value];cart.push({k:++uid,id,name:m.name,size:s.l,price:s.p,qty:1,cake:true,flavour:"",msg:"",design:"",eggless:false,ref:""})}
+ else{const l=cart.find(x=>x.id==id);l?l.qty++:cart.push({k:++uid,id,name:m.name,size:"",price:m.price,qty:1,cake:false})}
+ drawCart()}
+function drawCart(){const c=$("cart");
+ if(!cart.length){c.innerHTML='<p class="empty">Nothing added yet. Choose items from the menu above.</p>';total();return}
+ c.innerHTML=cart.map(l=>`<div class="line ${l.cake?'cake':''}" data-k="${l.k}"><div class="lh"><span>${esc(l.name)}${l.size?" – "+l.size:""}</span><button data-rm="${l.k}">Remove</button></div>
+ ${l.cake?`<label>Message on cake</label><input data-f="msg" value="${esc(l.msg)}" placeholder="Happy Birthday Riya">
+ <label>Design / theme / colours</label><textarea data-f="design" rows="2" placeholder="e.g. unicorn theme, pink and gold">${esc(l.design)}</textarea>
+ <label>Reference photo link (optional)</label><input data-f="ref" value="${esc(l.ref)}" placeholder="Paste an image link">
+ <label class="chk"><input type="checkbox" data-f="eggless" ${l.eggless?'checked':''}> Eggless version requested (we will confirm)</label>
+ <div style="margin-top:8px">${money(l.price)}</div>`
+ :`<div class="qty" style="margin-top:6px"><button data-q="-1" aria-label="Less">−</button> <b>${l.qty}</b> <button data-q="1" aria-label="More">+</button> &nbsp; ${money(l.price*l.qty)}</div>`}</div>`).join("");
+ total()}
+$("cart").addEventListener("click",e=>{const ln=e.target.closest(".line");if(!ln)return;const k=+ln.dataset.k,l=cart.find(x=>x.k==k);
+ if(e.target.dataset.rm){cart=cart.filter(x=>x.k!=k);drawCart()}
+ if(e.target.dataset.q){l.qty+=+e.target.dataset.q;if(l.qty<1)cart=cart.filter(x=>x.k!=k);drawCart()}});
+$("cart").addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;const l=cart.find(x=>x.k==+e.target.closest(".line").dataset.k);l[f]=e.target.type=="checkbox"?e.target.checked:e.target.value});
+function total(){$("tot").textContent=money(cart.reduce((a,l)=>a+l.price*l.qty,0))}
+$("mode").onchange=()=>$("addrBox").style.display=$("mode").value=="Delivery"?"block":"none";
+$("send").onclick=async()=>{const err=t=>{$("err").textContent=t;return false};$("err").textContent="";
+ const v=id=>$(id).value.trim(),del=v("mode")=="Delivery";
+ if(!cart.length)return err("Add at least one item.");
+ if(!v("name"))return err("Enter your name.");
+ if(!/^[+\d][\d\s-]{8,14}$/.test(v("phone")))return err("Enter a valid phone number.");
+ if(!v("date"))return err("Choose the date you need it.");
+ if(cart.some(l=>l.cake)&&v("date")<minD)return err(`Cakes need ${CONFIG.minAdvanceDays} days' notice. Pick ${minD} or later.`);
+ if(del&&(!v("addr")||!v("pin")))return err("Enter the delivery address and PIN code.");
+ const order={name:v("name"),phone:v("phone"),email:v("email"),mode:v("mode"),address:del?v("addr"):"",pin:del?v("pin"):"",date:v("date"),time:v("time"),notes:v("notes"),
+  items:cart.map(l=>({name:l.name,size:l.size,qty:l.qty,price:l.price,flavour:l.flavour||"",msg:l.msg||"",design:l.design||"",ref:l.ref||"",eggless:!!l.eggless})),
+  total:cart.reduce((a,l)=>a+l.price*l.qty,0)};
+ const btn=$("send");btn.disabled=true;btn.textContent="Sending...";let id="";
+ try{if(CONFIG.endpoint){const r=await fetch(CONFIG.endpoint,{method:"POST",body:JSON.stringify(order)});const j=await r.json();if(!j.ok)throw 0;id=j.id}else id="(demo – no endpoint set)"}
+ catch(e){btn.disabled=false;btn.textContent="Place order";return err("Could not send the order. Check your connection and try again.")}
+ const lines=order.items.map(i=>`• ${i.qty}× ${i.name} ${i.size}${i.flavour?" ("+i.flavour+(i.eggless?", eggless":"")+")":""}${i.msg?' msg: "'+i.msg+'"':""}${i.design?" design: "+i.design:""}`).join("\n");
+ const txt=`Hi! I placed order ${id}\n${lines}\nTotal ${money(order.total)}\n${order.mode} on ${order.date} ${order.time}\nName: ${order.name}`;
+ $("wa").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`;$("oid").textContent=id;
+ document.querySelectorAll("main>section:not(#done)").forEach(s=>s.style.display="none");$("done").style.display="block";scrollTo(0,0)};
+tabs();menu();drawCart();
+</script></body></html>
